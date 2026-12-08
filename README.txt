@@ -26,7 +26,7 @@ In the Windows suite
 
 Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the signed Townlight Windows beta 1.11.0.1 and select the full profile. See the staff operating guide. The package examples below describe the standalone development interface.
 
-Current state: v0.3.1 procurement support and staff review queue runtime. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev2, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, adversarial local integration mocks, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at /townlight_procurement. It does not ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
+Current state: v0.3.1 procurement support and staff review queue runtime. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev3, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, adversarial local integration mocks, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at /townlight_procurement. It does not ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
 
 What Townlight Procurement Does
 
@@ -52,9 +52,9 @@ What Townlight Procurement Does Not Do
 
 Townlight Core Dependency
 
-Townlight Procurement installs against the Townlight Core 1.3.0.dev2:
+Townlight Procurement installs against the Townlight Core 1.3.0.dev3:
 
-    python -m pip install git+https://github.com/townlight/core.git@3021821bf9a92c790a399ad12aed821d65b09105
+    python -m pip install git+https://github.com/townlight/core.git@1df4f23a6b5a548049374fe2a11f7573cb9c663a
 
 API Surface
 
