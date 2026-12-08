@@ -32,7 +32,7 @@ Current state: 0.3.1 procurement support and staff review queue runtime. Townlig
 
 For IT and Technical Staff
 
-Townlight Procurement is a FastAPI Python package pinned to the published townlight-core==1.3.0.dev2 release wheel. The current runtime exposes:
+Townlight Procurement is a FastAPI Python package pinned to the published townlight-core==1.3.0.dev3 release wheel. The current runtime exposes:
 
 - GET /
 - GET /health
@@ -55,7 +55,7 @@ Optional persistence is controlled by TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL. St
 
 Run:
 
-    python -m pip install git+https://github.com/townlight/core.git@3021821bf9a92c790a399ad12aed821d65b09105
+    python -m pip install git+https://github.com/townlight/core.git@1df4f23a6b5a548049374fe2a11f7573cb9c663a
     python -m pip install -e ".[dev]"
     python -m pytest -q
     bash scripts/verify-release.sh
@@ -64,7 +64,7 @@ Architecture
 
     flowchart LR
       Staff["Purchasing / finance / department leads"] --> Townlight Procurement["Townlight Procurement v0.3.1"]
-      Townlight Procurement --> CivicCore["Townlight Core 1.3.0.dev2"]
+      Townlight Procurement --> CivicCore["Townlight Core 1.3.0.dev3"]
       Townlight Procurement -. released context ID .-> CivicClerk["CivicClerk v1.0.0"]
       Townlight Procurement -. future context ID .-> CivicContracts["CivicContracts"]
       Townlight Procurement --> Queue["Staff review queue"]
