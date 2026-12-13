@@ -2,20 +2,16 @@
 
 import os
 
-from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
-from townlight_core.auth import staff_key_gate
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
+from townlight_core.auth import staff_key_gate
 
 from townlight_procurement import __version__
 from townlight_procurement.award_packet import build_award_packet_checklist
 from townlight_procurement.exception_extract import extract_proposal_exceptions
 from townlight_procurement.integration_mocks import validate_procurement_context_mocks
-from townlight_procurement.proposal_compare import compare_proposals
-from townlight_procurement.public_ui import render_public_lookup_page
-from townlight_procurement.rfp_draft import draft_rfp_outline
-from townlight_procurement.scoring_summary import build_scoring_summary
 from townlight_procurement.persistence import (
     ProcureWorkpaperRepository,
     StaffReviewQueueItem,
@@ -23,7 +19,10 @@ from townlight_procurement.persistence import (
     StoredAwardPacket,
     StoredRfpDraft,
 )
-
+from townlight_procurement.proposal_compare import compare_proposals
+from townlight_procurement.public_ui import render_public_lookup_page
+from townlight_procurement.rfp_draft import draft_rfp_outline
+from townlight_procurement.scoring_summary import build_scoring_summary
 
 app = FastAPI(
     title='Townlight Procurement',

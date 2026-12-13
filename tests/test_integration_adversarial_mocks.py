@@ -3,7 +3,6 @@ from fastapi.testclient import TestClient
 from townlight_procurement.integration_mocks import validate_procurement_context_mocks
 from townlight_procurement.main import app
 
-
 client = TestClient(app)
 
 

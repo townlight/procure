@@ -7,7 +7,6 @@ from townlight_procurement.proposal_compare import compare_proposals
 from townlight_procurement.rfp_draft import draft_rfp_outline
 from townlight_procurement.scoring_summary import build_scoring_summary
 
-
 client = TestClient(app)
 
 
