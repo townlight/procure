@@ -4,9 +4,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from townlight_procurement.main import app, _dispose_workpaper_repository
+from townlight_procurement.main import _dispose_workpaper_repository, app
 from townlight_procurement.persistence import ProcureWorkpaperRepository
-
 
 client = TestClient(app)
 

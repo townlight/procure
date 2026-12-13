@@ -10,7 +10,6 @@ from sqlalchemy import Engine, create_engine
 from townlight_procurement.award_packet import build_award_packet_checklist
 from townlight_procurement.rfp_draft import draft_rfp_outline
 
-
 metadata = sa.MetaData()
 
 rfp_draft_records = sa.Table(
