@@ -16,7 +16,7 @@ def test_package_version() -> None:
 
 def test_pyproject_pins_suite_core() -> None:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert "townlight-core==1.3.0.dev3" in data["project"]["dependencies"]
+    assert "townlight-core==1.3.0.dev4" in data["project"]["dependencies"]
 
 
 def test_root_endpoint_states_runtime_boundary() -> None:
@@ -42,7 +42,7 @@ def test_health_endpoint_reports_versions() -> None:
     assert payload["status"] == "ok"
     assert payload["service"] == "townlight_procurement"
     assert payload["version"] == "0.3.1"
-    assert payload["townlight_core_version"] == "1.3.0.dev3"
+    assert payload["townlight_core_version"] == "1.3.0.dev4"
 
 
 def test_release_gate_prefers_native_unix_python_before_windows_launcher() -> None:
