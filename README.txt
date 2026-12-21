@@ -53,14 +53,14 @@ What Townlight Procurement Does Not Do
 - It does not award contracts or make award decisions.
 - It does not submit procurements.
 - It does not provide legal advice.
-- It does not call live LLMs or live vendor portals in this recovery release.
+- It does not call live LLMs or live vendor portals in Townlight for Windows 1.13.0.1.
 - It does not replace a procurement system of record.
 
 Townlight Core Dependency
 
-Townlight Procurement installs against the Townlight Core 1.3.0.dev4:
+Townlight Procurement installs against `townlight-core==1.3.0.dev4`:
 
-    python -m pip install git+https://github.com/townlight/core.git@v1.3.0.dev4
+    python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev4"
 
 API Surface
 
@@ -105,8 +105,8 @@ Current Townlight-owned code is Apache-2.0. Documentation is CC BY 4.0.
 
 Current source licensing
 
-Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in docs/history/licensing/Apache-2.0-original.txt. This source correction does not relicense third-party code or replace the released Windows 1.8.1.1 artifacts.
+Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in docs/history/licensing/Apache-2.0-original.txt. Third-party code retains its own license terms.
 
 Historical version tags
 
-The retained v1.0.0 tag is a superseded pre-recovery source identity, not the current Procurement package or a current Windows release. Its numeric ordering must not be used to choose the installed version. The current Windows bundle contains townlight-procurement 0.3.1; use the published Suite version and exact component source pins. The historical tag and original release artifacts remain unchanged. GitHub has no separate v1.0.0 release page for this repository.
+The retained v1.0.0 tag is a superseded earlier source tag, not the current Procurement package or a current Windows release. Its numeric ordering must not be used to choose the installed version. The current Windows bundle contains townlight-procurement 0.3.1; use the published Suite version and exact component source pins. The historical tag and original release artifacts remain unchanged. GitHub has no separate v1.0.0 release page for this repository.

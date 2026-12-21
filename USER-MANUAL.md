@@ -41,7 +41,7 @@ Current state: 0.3.1 procurement support and staff review queue runtime. Townlig
 
 ## For IT and Technical Staff
 
-Townlight Procurement is a FastAPI Python package pinned to the published `townlight-core==1.3.0.dev4` release wheel. The current runtime exposes:
+Townlight Procurement is a FastAPI Python package pinned to `townlight-core==1.3.0.dev4`. The current runtime exposes:
 
 - `GET /`
 - `GET /health`
@@ -65,7 +65,7 @@ Optional persistence is controlled by `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL`. 
 Run:
 
 ```bash
-python -m pip install git+https://github.com/townlight/core.git@v1.3.0.dev4
+python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev4"
 python -m pip install -e ".[dev]"
 python -m pytest -q
 bash scripts/verify-release.sh
@@ -102,4 +102,4 @@ COMMIT;
 
 ## Current source licensing
 
-Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in `docs/history/licensing/Apache-2.0-original.txt`. This source correction does not relicense third-party code or replace the released Windows 1.8.1.1 artifacts.
+Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in `docs/history/licensing/Apache-2.0-original.txt`. Third-party code retains its own license terms.
