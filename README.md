@@ -20,7 +20,7 @@ Windows 1.9.1.1 improved the clerk workflows for Records, Meetings, and Code, ad
 
 # Townlight Procurement
 
-## Shared meeting imports · Windows 1.8.1.1
+## Earlier release: shared meeting imports · Windows 1.8.1.1
 
 Windows 1.8.1.1 added shared meeting imports for 31 source families, with 34 supported source/format pairs. Installed Windows Sandbox checks exercised preview, save and durable readback using public captures and fixtures, plus the documented Townlight handoffs. These checks do not establish automatic discovery on every live portal or a complete retest of every module.
 
@@ -29,13 +29,13 @@ Windows 1.8.1.1 added shared meeting imports for 31 source families, with 34 sup
 Windows 1.9.1.1 contained Station 0.4.4, Records 1.8.0.dev4, Townlight Runtime 0.3.3 and Meetings 1.0.6. The release acceptance summary identifies the verified workflows and the builds that produced the evidence.
 
 
-Townlight Procurement is the Townlight module for procurement RFP drafting, proposal comparison, exception extraction, scoring summaries, board memo inputs, staff review queues, review-required Townlight Meetings/Contracts context packets, adversarial local integration mocks, and award-packet checklists.
+Townlight Procurement is the Townlight module for procurement RFP drafting, proposal comparison, exception extraction, scoring summaries, board memo inputs, staff review queues, review-required Townlight Meetings/Contracts context packets, simulated integration tests, and award-packet checklists.
 
 ## In the Windows suite
 
-Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the [signed Townlight Windows beta 1.13.0.1](https://github.com/townlight/townlight/releases/tag/townlight-windows-v1.13.0.1) and select the full profile. See the [staff operating guide](https://townlight.github.io/manuals/windows-staff-workflows.html#procurement). The package examples below describe the standalone development interface.
+Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the [signed Townlight Windows beta 1.13.0.1](https://github.com/townlight/townlight/releases/tag/townlight-windows-v1.13.0.1) and choose the profile labeled Townlight Inspections candidate (it installs all 22 modules). See the [staff operating guide](https://townlight.github.io/manuals/windows-staff-workflows.html#procurement). The package examples below describe the standalone development interface.
 
-Current state: **v0.3.1 procurement support and staff review queue runtime**. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev4, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, adversarial local integration mocks, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at `/townlight_procurement`. It does **not** ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
+Current state: **v0.3.1 procurement support and staff review queue runtime**. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev4, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, simulated integration tests, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at `/townlight_procurement`. It does **not** ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
 
 <a id="what-townlight_procurement-does"></a>
 
@@ -49,7 +49,7 @@ Current state: **v0.3.1 procurement support and staff review queue runtime**. Th
 - Persist RFP drafts and award-packet workpapers when `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL` is configured.
 - Route procurement review work through staff-only queue endpoints protected by `TOWNLIGHT_PROCUREMENT_STAFF_API_KEY`.
 - Carry Townlight Meetings, Townlight Contracts, and solicitation context IDs into review-required packets without calling those systems live.
-- Validate adversarial local integration mocks for spoofed roles, official evaluation attempts, award-decision attempts, submission attempts, legal-advice claims, stale context, and live vendor-portal claims.
+- Validate simulated integration tests for spoofed roles, official evaluation attempts, award-decision attempts, submission attempts, legal-advice claims, stale context, and live vendor-portal claims.
 - Demonstrate a public procurement-support UI at `/townlight_procurement`.
 
 <a id="what-townlight_procurement-does-not-do"></a>
@@ -122,7 +122,7 @@ Current Townlight-owned code is Apache-2.0. Documentation is CC BY 4.0.
 
 ## Current source licensing
 
-Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in `docs/history/licensing/Apache-2.0-original.txt`. Third-party code retains its own license terms.
+Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in the repository history folder. Third-party code retains its own license terms.
 
 ## Historical version tags
 

@@ -20,7 +20,7 @@ Windows 1.9.1.1 improved the clerk workflows for Records, Meetings, and Code, ad
 
 # Townlight Procurement User Manual
 
-## Shared meeting imports · Windows 1.8.1.1
+## Earlier release: shared meeting imports · Windows 1.8.1.1
 
 Windows 1.8.1.1 added shared meeting imports for 31 source families, with 34 supported source/format pairs. Installed Windows Sandbox checks exercised preview, save and durable readback using public captures and fixtures, plus the documented Townlight handoffs. These checks do not establish automatic discovery on every live portal or a complete retest of every module.
 
@@ -35,7 +35,7 @@ Townlight Procurement helps city staff keep solicitation drafts, proposal notes,
 
 ## In the Windows suite
 
-Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the [signed Townlight Windows beta 1.13.0.1](https://github.com/townlight/townlight/releases/tag/townlight-windows-v1.13.0.1) and select the full profile. See the [staff operating guide](https://townlight.github.io/manuals/windows-staff-workflows.html#procurement). The package examples below describe the standalone development interface.
+Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the [signed Townlight Windows beta 1.13.0.1](https://github.com/townlight/townlight/releases/tag/townlight-windows-v1.13.0.1) and choose the profile labeled Townlight Inspections candidate (it installs all 22 modules). See the [staff operating guide](https://townlight.github.io/manuals/windows-staff-workflows.html#procurement). The package examples below describe the standalone development interface.
 
 Current state: 0.3.1 procurement support and staff review queue runtime. Townlight Procurement can optionally save generated RFP drafts, award-packet checklists, and staff review queue records when IT configures a workpaper database. Staff-only review routes also require `TOWNLIGHT_PROCUREMENT_STAFF_API_KEY`. Townlight Procurement does not provide official vendor evaluation decisions, legal advice, live vendor portals, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record updates. Staff own every decision.
 
@@ -75,31 +75,27 @@ bash scripts/verify-release.sh
 
 ```mermaid
 flowchart LR
-  Staff["Purchasing / finance / department leads"] --> Townlight Procurement["Townlight Procurement v0.3.1"]
-  Townlight Procurement --> CivicCore["Townlight Core 1.3.0.dev4"]
-  Townlight Procurement -. released context ID .-> CivicClerk["CivicClerk v1.0.0"]
-  Townlight Procurement -. future context ID .-> CivicContracts["CivicContracts"]
-  Townlight Procurement --> Queue["Staff review queue"]
-  Townlight Procurement --> Workpapers["RFP / award workpaper database"]
-  Townlight Procurement --> Export["Award packet checklist"]
+  Staff["Purchasing / finance / department leads"] --> ProcurementApp["Townlight Procurement v0.3.1"]
+  ProcurementApp --> Core["Townlight Core 1.3.0.dev4"]
+  ProcurementApp -. released context ID .-> Meetings["Townlight Meetings 1.0.9"]
+  ProcurementApp -. planned context ID .-> Contracts["Townlight Contracts 0.2.1"]
+  ProcurementApp --> Queue["Staff review queue"]
+  ProcurementApp --> Workpapers["RFP / award workpaper database"]
+  ProcurementApp --> Export["Award packet checklist"]
 ```
 
-Townlight Procurement depends on Townlight Core. Townlight Core does not depend on Townlight Procurement. Townlight Procurement v0.3.1 uses deterministic sample procurement data plus optional staff-gated persistence, review-required context packets for Townlight Meetings/Contracts references, staff review queue records, and adversarial local mocks for integration-depth validation.
+Townlight Procurement depends on Townlight Core. Townlight Core does not depend on Townlight Procurement. Townlight Procurement v0.3.1 uses deterministic sample procurement data plus optional staff-gated persistence, review-required context packets for Townlight Meetings/Contracts references, staff review queue records, and simulated integration tests for integration-depth validation.
 
 ## Upgrading standalone PostgreSQL data
 
 Stop the old service and back up its PostgreSQL database. In the same database,
-verify that the old schema exists and the new schema does not. As the schema
-owner, run the following in a transaction, then start the upgraded service
-and check that existing records are present. The operation keeps the tables
-and data in the same database. SQLite files require no schema rename.
+verify that the old schema exists and the new schema does not. Ask the database
+owner to rename the existing application schema to the new name in one
+transaction, then start the upgraded service and check that existing records
+are present. The operation keeps the tables and data in the same database.
+SQLite files require no schema rename.
 
-```sql
-BEGIN;
-ALTER SCHEMA civicprocure RENAME TO townlight_procurement;
-COMMIT;
-```
 
 ## Current source licensing
 
-Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in `docs/history/licensing/Apache-2.0-original.txt`. Third-party code retains its own license terms.
+Current Townlight-owned Procurement source is Apache-2.0. Historical Apache grants and original releases retain their terms; the prior notice is preserved in the repository history folder. Third-party code retains its own license terms.
