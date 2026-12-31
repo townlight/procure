@@ -196,6 +196,7 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "Staff review queue routes" in llms.text
     assert "API docs (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens." in llms.text
     assert "agent tokens are blocked on all four" in llms.text
+    assert "These four routes have no login check, with or without a database" in llms.text
     assert "TOWNLIGHT_PROCUREMENT_STAFF_API_KEY" in llms.text
     for denied in (
         "/api/v1/townlight_procurement/rfps/draft",
@@ -255,6 +256,7 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "1.3.0.dev5" in static_api
     assert "TOWNLIGHT_PROCUREMENT_STAFF_API_KEY" in static_api
     assert "townlight-procurement.json" in static_api
+    assert "These four routes have no login check, with or without a database" in static_api
 
     manifest = json.loads((REPO_ROOT / "install-manifest.json").read_text(encoding="utf-8"))
     assert manifest["product"] == "Townlight Procurement"
@@ -962,7 +964,7 @@ def test_trailing_slash_root_path_enforces_public_policy_rate_limit_and_mcp() ->
         assert response.status_code == 403, (path, response.text)
         assert response.json()["error"]["code"] == "public_agents_disabled"
     for path, payload in PUBLIC_POST_ROUTES.items():
-        response = prefixed.post("/procurement" + path, json=payload)
+        response = prefixed.post("/procurement/" + path, json=payload)
         assert response.status_code == 403, (path, response.text)
         assert response.json()["error"]["code"] == "public_agents_disabled"
 
@@ -994,3 +996,159 @@ def test_trailing_slash_root_path_enforces_public_policy_rate_limit_and_mcp() ->
         )
         assert blocked.status_code == 429, blocked.text
         assert blocked.json()["error"]["code"] == "public_rate_limited"
+
+class _UvicornRootPath:
+    """Simulate uvicorn setting scope['path'] = root_path + request path."""
+
+    def __init__(self, app: Any, root_path: str) -> None:
+        self.app = app
+        self.root_path = root_path
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            scope = dict(scope)
+            scope["root_path"] = self.root_path
+            scope["path"] = self.root_path + scope["path"]
+        await self.app(scope, receive, send)
+
+
+def test_persisted_routes_accept_requests_without_login_headers_with_database_configured(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    db_path = tmp_path / "townlight-procurement-open-save.db"
+    db_url = f"sqlite+pysqlite:///{db_path.as_posix()}"
+    monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL", db_url)
+    main_module._dispose_workpaper_repository()
+    main_module._workpaper_db_url = None
+    try:
+        # No staff key, no role header, no bearer token on any of the requests.
+        anonymous = _client("198.51.100.33")
+        saved_rfp = anonymous.post(
+            "/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD
+        )
+        assert saved_rfp.status_code == 200, saved_rfp.text
+        draft_id = saved_rfp.json()["draft_id"]
+        assert draft_id
+        assert saved_rfp.json()["staff_review_id"]
+        fetched_rfp = anonymous.get(f"/api/v1/townlight_procurement/rfps/draft/{draft_id}")
+        assert fetched_rfp.status_code == 200, fetched_rfp.text
+        assert fetched_rfp.json()["draft_id"] == draft_id
+
+        saved_packet = anonymous.post(
+            "/api/v1/townlight_procurement/award-packet", json=AWARD_PACKET_PAYLOAD
+        )
+        assert saved_packet.status_code == 200, saved_packet.text
+        packet_id = saved_packet.json()["packet_id"]
+        assert packet_id
+        assert saved_packet.json()["staff_review_id"]
+        fetched_packet = anonymous.get(
+            f"/api/v1/townlight_procurement/award-packet/{packet_id}"
+        )
+        assert fetched_packet.status_code == 200, fetched_packet.text
+        assert fetched_packet.json()["packet_id"] == packet_id
+
+        repository = ProcureWorkpaperRepository(db_url=db_url)
+        try:
+            with repository.engine.begin() as connection:
+                rfp_count = connection.execute(
+                    sa.select(sa.func.count()).select_from(rfp_draft_records)
+                ).scalar_one()
+                award_count = connection.execute(
+                    sa.select(sa.func.count()).select_from(award_packet_records)
+                ).scalar_one()
+                staff_count = connection.execute(
+                    sa.select(sa.func.count()).select_from(staff_review_queue_records)
+                ).scalar_one()
+            assert rfp_count == 1
+            assert award_count == 1
+            assert staff_count == 2
+
+            # Public agents OFF and a one-request rate limit do not restrict these routes.
+            operator_client = _operator_client()
+            off = operator_client.put(
+                "/api/v1/agent/policy",
+                headers=STAFF_HEADERS,
+                json={"public_agents_enabled": False, "rate_limit_per_minute": 1},
+            )
+            assert off.status_code == 200
+            still_saved = anonymous.post(
+                "/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD
+            )
+            assert still_saved.status_code == 200, still_saved.text
+            assert still_saved.json()["draft_id"]
+        finally:
+            repository.engine.dispose()
+    finally:
+        main_module._dispose_workpaper_repository()
+        main_module._workpaper_db_url = None
+
+
+def test_odd_root_path_values_enforce_public_policy_and_rate_limit() -> None:
+    operator_client = _operator_client()
+    off = operator_client.put(
+        "/api/v1/agent/policy",
+        headers=STAFF_HEADERS,
+        json={"public_agents_enabled": False},
+    )
+    assert off.status_code == 200
+
+    for index, root_path in enumerate(("procurement", "procurement/", "//procurement", "/a//b")):
+        wrapped = _UvicornRootPath(app, root_path)
+        client = TestClient(wrapped, client=(f"198.51.100.{60 + index}", 50000))
+        for path in ("/", "/townlight_procurement"):
+            response = client.get(path)
+            assert response.status_code == 403, (root_path, path, response.text)
+            assert response.json()["error"]["code"] == "public_agents_disabled"
+        post_response = client.post(
+            "/api/v1/townlight_procurement/proposals/compare",
+            json=PUBLIC_POST_ROUTES["/api/v1/townlight_procurement/proposals/compare"],
+        )
+        assert post_response.status_code == 403, (root_path, post_response.text)
+        assert post_response.json()["error"]["code"] == "public_agents_disabled"
+
+    enabled = operator_client.put(
+        "/api/v1/agent/policy",
+        headers=STAFF_HEADERS,
+        json={"public_agents_enabled": True, "rate_limit_per_minute": 1},
+    )
+    assert enabled.status_code == 200
+    for index, root_path in enumerate(("procurement", "procurement/", "//procurement", "/a//b")):
+        app.state.public_rate_limiter.reset()
+        wrapped = _UvicornRootPath(app, root_path)
+        client = TestClient(wrapped, client=(f"198.51.100.{70 + index}", 50000))
+        first = client.get("/townlight_procurement")
+        assert first.status_code == 200, (root_path, first.text)
+        second = client.get("/townlight_procurement")
+        assert second.status_code == 429, (root_path, second.text)
+        assert second.json()["error"]["code"] == "public_rate_limited"
+
+
+def test_agent_token_newline_paths_do_not_get_human_only_403() -> None:
+    operator_client = _operator_client()
+    minted = operator_client.post(
+        "/api/v1/agent/tokens",
+        headers=STAFF_HEADERS,
+        json={"name": "newline-human-gate-agent", "scopes": ["read"]},
+    )
+    assert minted.status_code == 201, minted.text
+    agent_headers = {"Authorization": f"Bearer {minted.json()['bearer_token']}"}
+    agent_client = _client("198.51.100.37")
+
+    page = agent_client.get("/townlight_procurement%0A", headers=agent_headers)
+    assert page.status_code in {200, 404}, page.text
+    health = agent_client.get("/health%0A", headers=agent_headers)
+    assert health.status_code in {200, 404}, health.text
+    public_post = agent_client.post(
+        "/api/v1/townlight_procurement/proposals/compare%0A",
+        headers=agent_headers,
+        json=PUBLIC_POST_ROUTES["/api/v1/townlight_procurement/proposals/compare"],
+    )
+    assert public_post.status_code in {200, 404}, public_post.text
+
+    for path in (
+        "/api/v1/townlight_procurement/rfps/draft/example%0A",
+        "/api/v1/townlight_procurement/staff/reviews%0A",
+    ):
+        blocked = agent_client.get(path, headers=agent_headers)
+        assert blocked.status_code == 403, (path, blocked.status_code, blocked.text)
+        assert blocked.json()["detail"] == "This operation requires a human operator session."

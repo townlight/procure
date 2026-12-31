@@ -40,6 +40,8 @@ include = [
   "scripts",
   "tests",
   "install-manifest.json",
+  "docs/AGENT-API.md",
+  "docs/llms.txt",
   "README.md",
   "CHANGELOG.md",
   "USER-MANUAL.md",

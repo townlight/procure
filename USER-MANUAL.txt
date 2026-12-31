@@ -62,11 +62,11 @@ Optional persistence is controlled by TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL. St
 Run:
 
     python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev5"
-
-The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased main pins Townlight Core 1.3.0.dev5.
     python -m pip install -e ".[dev]"
     python -m pytest -q
     bash scripts/verify-release.sh
+
+The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased main pins Townlight Core 1.3.0.dev5.
 
 Architecture
 
@@ -95,7 +95,7 @@ For IT and Technical Staff
 
 - Discovery endpoints: GET /robots.txt, GET /llms.txt, GET /api/v1/public/openapi.json.
 - Public routes (policy and shared per-client rate limit): GET /, GET /townlight_procurement, and POST /api/v1/townlight_procurement/proposals/compare, POST /api/v1/townlight_procurement/proposals/exceptions, POST /api/v1/townlight_procurement/scoring/summary, POST /api/v1/townlight_procurement/context/procurement-review, POST /api/v1/townlight_procurement/integrations/mock/procurement-context.
-- Persisted RFP draft and award-packet routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_procurement/rfps/draft, GET /api/v1/townlight_procurement/rfps/draft/{draft_id}, POST /api/v1/townlight_procurement/award-packet, GET /api/v1/townlight_procurement/award-packet/{packet_id}. When TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (draft_id: null / packet_id: null, staff_review_id: null) with no login check and the GET routes return 503.
+- Persisted RFP draft and award-packet routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_procurement/rfps/draft, GET /api/v1/townlight_procurement/rfps/draft/{draft_id}, POST /api/v1/townlight_procurement/award-packet, GET /api/v1/townlight_procurement/award-packet/{packet_id}. These four routes have no login check, with or without a database; only agent tokens are blocked, so restrict them at the gateway. When TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (draft_id: null / packet_id: null, staff_review_id: null) and the GET routes return 503.
 - Staff review queue routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_procurement/staff/reviews, GET /api/v1/townlight_procurement/staff/reviews, PATCH /api/v1/townlight_procurement/staff/reviews/{review_id}, GET /api/v1/townlight_procurement/staff/reviews/summary. All four require persistence configuration and the staff key (X-Townlight-Procurement-Staff-Key matching TOWNLIGHT_PROCUREMENT_STAFF_API_KEY with X-Townlight-Procurement-Role: staff).
 - Operator controls (human staff-key session: X-Townlight-Procurement-Staff-Key matching TOWNLIGHT_PROCUREMENT_STAFF_API_KEY with X-Townlight-Procurement-Role: staff; unconfigured 503, wrong role or missing/invalid key 403): /api/v1/agent/policy, /api/v1/agent/tokens, DELETE /api/v1/agent/tokens/{id}, /api/v1/agent/audit.
 - API docs and docs assets (/openapi.json, /docs, /redoc, /docs/oauth2-redirect): agent tokens blocked.

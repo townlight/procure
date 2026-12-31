@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.routing import APIRoute, request_response
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, PlainTextResponse, Response
+from starlette.routing import get_route_path
 from townlight_core.agent_ready import (
     AgentAccessStore,
     HumanOnlyAccessError,
@@ -26,7 +27,6 @@ from townlight_core.agent_ready.openapi import (
     DEFAULT_PRIVATE_PREFIXES,
     DEFAULT_PUBLIC_PREFIXES,
     matches_public_path,
-    strip_root_prefix,
 )
 
 ENV_PREFIX = "TOWNLIGHT_PROCUREMENT"
@@ -132,6 +132,16 @@ def is_public_agent_read_path(path: str) -> bool:
     return path in PUBLIC_ROUTES
 
 
+def _request_app_paths(request: Request) -> tuple[str, str]:
+    """Return the router path and normalized public app path for a request."""
+    route_path = get_route_path(request.scope)
+    if is_public_agent_read_path(route_path):
+        return route_path, route_path
+    raw_path = route_path.removesuffix("\n")
+    app_path = "/" + raw_path.lstrip("/")
+    return raw_path, app_path
+
+
 def require_agent_operator(request: Request) -> str:
     """Operator dependency: authenticated human staff-key session."""
     from townlight_procurement.main import _require_staff_key
@@ -195,7 +205,7 @@ def _make_llms_wrapper(original: Any) -> Any:
         text = text.replace(
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.",
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.\n"
-            "- Persisted RFP draft and award-packet routes (`POST /api/v1/townlight_procurement/rfps/draft`, `GET /api/v1/townlight_procurement/rfps/draft/{draft_id}`, `POST /api/v1/townlight_procurement/award-packet`, `GET /api/v1/townlight_procurement/award-packet/{packet_id}`): agent tokens are blocked on all four. When `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL` is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (`draft_id: null` / `packet_id: null`, `staff_review_id: null`) with no login check and the GET routes return `503`.\n"
+            "- Persisted RFP draft and award-packet routes (`POST /api/v1/townlight_procurement/rfps/draft`, `GET /api/v1/townlight_procurement/rfps/draft/{draft_id}`, `POST /api/v1/townlight_procurement/award-packet`, `GET /api/v1/townlight_procurement/award-packet/{packet_id}`): agent tokens are blocked on all four. These four routes have no login check, with or without a database; only agent tokens are blocked, so restrict them at the gateway. When `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL` is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (`draft_id: null` / `packet_id: null`, `staff_review_id: null`) and the GET routes return `503`.\n"
             "- Staff review queue routes (`POST /api/v1/townlight_procurement/staff/reviews`, `GET /api/v1/townlight_procurement/staff/reviews`, `PATCH /api/v1/townlight_procurement/staff/reviews/{review_id}`, `GET /api/v1/townlight_procurement/staff/reviews/summary`): agent tokens are blocked on all four. All four require persistence configuration and the staff key.\n"
             "- API docs (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens.",
         )
@@ -252,9 +262,7 @@ def mount_procurement_agent_ready(app: FastAPI) -> AgentAccessStore:
 
     @app.middleware("http")
     async def _human_only_gate(request: Request, call_next: Any) -> Any:
-        raw_path = (request.scope.get("path") or request.url.path).removesuffix("\n")
-        root_path = request.scope.get("root_path") or ""
-        app_path = "/" + strip_root_prefix(raw_path, root_path).lstrip("/")
+        _raw_path, app_path = _request_app_paths(request)
         if not is_public_agent_read_path(app_path):
             try:
                 assert_human_only_route(request)
@@ -264,9 +272,7 @@ def mount_procurement_agent_ready(app: FastAPI) -> AgentAccessStore:
 
     @app.middleware("http")
     async def _public_policy_and_rate_limit(request: Request, call_next: Any) -> Any:
-        raw_path = (request.scope.get("path") or request.url.path).removesuffix("\n")
-        root_path = request.scope.get("root_path") or ""
-        app_path = "/" + strip_root_prefix(raw_path, root_path).lstrip("/")
+        raw_path, app_path = _request_app_paths(request)
         if not is_public_agent_read_path(app_path) or app_path in _SELF_HANDLED_PATHS:
             return await call_next(request)
         enforce_policy = app_path in _RATE_LIMITED_DISCOVERY_PATHS or matches_public_path(
@@ -274,7 +280,6 @@ def mount_procurement_agent_ready(app: FastAPI) -> AgentAccessStore:
             allowed_exact=_ALLOWED_EXACT,
             allowed_prefixes=_ALLOWED_PREFIXES,
             denied_prefixes=_DENIED_PREFIXES,
-            root_path=root_path,
         )
         if not enforce_policy:
             return await call_next(request)
