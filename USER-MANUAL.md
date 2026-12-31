@@ -41,7 +41,7 @@ Current state: 0.3.1 procurement support and staff review queue runtime. Townlig
 
 ## For IT and Technical Staff
 
-Townlight Procurement is a FastAPI Python package pinned to `townlight-core==1.3.0.dev4`. The current runtime exposes:
+Townlight Procurement is a FastAPI Python package pinned to `townlight-core==1.3.0.dev5`. The current runtime exposes:
 
 - `GET /`
 - `GET /health`
@@ -65,7 +65,9 @@ Optional persistence is controlled by `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL`. 
 Run:
 
 ```bash
-python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev4"
+python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev5"
+
+The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased `main` pins Townlight Core 1.3.0.dev5.
 python -m pip install -e ".[dev]"
 python -m pytest -q
 bash scripts/verify-release.sh
@@ -76,7 +78,7 @@ bash scripts/verify-release.sh
 ```mermaid
 flowchart LR
   Staff["Purchasing / finance / department leads"] --> ProcurementApp["Townlight Procurement v0.3.1"]
-  ProcurementApp --> Core["Townlight Core 1.3.0.dev4"]
+  ProcurementApp --> Core["Townlight Core 1.3.0.dev5"]
   ProcurementApp -. released context ID .-> Meetings["Townlight Meetings 1.0.9"]
   ProcurementApp -. planned context ID .-> Contracts["Townlight Contracts 0.2.1"]
   ProcurementApp --> Queue["Staff review queue"]
@@ -85,6 +87,48 @@ flowchart LR
 ```
 
 Townlight Procurement depends on Townlight Core. Townlight Core does not depend on Townlight Procurement. Townlight Procurement v0.3.1 uses deterministic sample procurement data plus optional staff-gated persistence, review-required context packets for Townlight Meetings/Contracts references, staff review queue records, and simulated integration tests for integration-depth validation.
+
+## Agent-Ready Standard v1.0
+
+Townlight Procurement implements the [ForkCommons Agent-Ready Standard v1.0](https://github.com/forkcommons/.github/blob/main/docs/AGENT-READY-STANDARD.md).
+
+### For Non-Technical Users
+
+Townlight Procurement publishes a small public discovery surface for automated assistants: `/robots.txt`, `/llms.txt`, and a read-only OpenAPI description at `/api/v1/public/openapi.json`. Public live-agent read access is on by default; AI training crawlers are off by default. This is on unreleased `main`. The Windows 1.13.0.3 MSI does not include it.
+
+Staff can turn public-agent access on or off and set a per-minute rate limit through the authenticated Agent Access API (`/api/v1/agent/policy`). These Agent Access controls are API-only on unreleased `main` (a dedicated Agent Access UI panel or CLI is pending). Delegated agent access is off until a staff operator mints a scoped `tl_agent_...` Bearer token and enables it.
+
+### For IT and Technical Staff
+
+- Discovery endpoints: `GET /robots.txt`, `GET /llms.txt`, `GET /api/v1/public/openapi.json`.
+- Public routes (policy and shared per-client rate limit): `GET /`, `GET /townlight_procurement`, and `POST /api/v1/townlight_procurement/proposals/compare`, `POST /api/v1/townlight_procurement/proposals/exceptions`, `POST /api/v1/townlight_procurement/scoring/summary`, `POST /api/v1/townlight_procurement/context/procurement-review`, `POST /api/v1/townlight_procurement/integrations/mock/procurement-context`.
+- Persisted RFP draft and award-packet routes (agent tokens blocked; not public and not rate-limited): `POST /api/v1/townlight_procurement/rfps/draft`, `GET /api/v1/townlight_procurement/rfps/draft/{draft_id}`, `POST /api/v1/townlight_procurement/award-packet`, `GET /api/v1/townlight_procurement/award-packet/{packet_id}`. When `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL` is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (`draft_id: null` / `packet_id: null`, `staff_review_id: null`) with no login check and the GET routes return `503`.
+- Staff review queue routes (agent tokens blocked; not public and not rate-limited): `POST /api/v1/townlight_procurement/staff/reviews`, `GET /api/v1/townlight_procurement/staff/reviews`, `PATCH /api/v1/townlight_procurement/staff/reviews/{review_id}`, `GET /api/v1/townlight_procurement/staff/reviews/summary`. All four require persistence configuration and the staff key (`X-Townlight-Procurement-Staff-Key` matching `TOWNLIGHT_PROCUREMENT_STAFF_API_KEY` with `X-Townlight-Procurement-Role: staff`).
+- Operator controls (human staff-key session: `X-Townlight-Procurement-Staff-Key` matching `TOWNLIGHT_PROCUREMENT_STAFF_API_KEY` with `X-Townlight-Procurement-Role: staff`; unconfigured 503, wrong role or missing/invalid key 403): `/api/v1/agent/policy`, `/api/v1/agent/tokens`, `DELETE /api/v1/agent/tokens/{id}`, `/api/v1/agent/audit`.
+- API docs and docs assets (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`): agent tokens blocked.
+- Delegated MCP endpoint: `POST /api/v1/agent/mcp` (JSON-RPC 2.0; default off; scoped `Authorization: Bearer tl_agent_...` tokens; tool `procurement_health`).
+- Environment defaults: `TOWNLIGHT_PROCUREMENT_PUBLIC_AGENTS_ENABLED` (default true), `TOWNLIGHT_PROCUREMENT_AI_TRAINING_ALLOWED` (default false), `TOWNLIGHT_PROCUREMENT_DELEGATED_AGENTS_ENABLED` (default false), and the rate-limit environment variable documented in `docs/AGENT-API.md` (default 60 per minute).
+- Behind a reverse proxy, start the app with `uvicorn --proxy-headers --forwarded-allow-ips=<gateway IP>` (never `*`) so per-client rate limits see the real client address.
+- See `docs/AGENT-API.md` for the full route and policy reference, and `install-manifest.json` for the Windows 1.13.0.3 Level 1 manifest.
+
+### Agent-Ready architecture
+
+```mermaid
+flowchart LR
+  Agent["Public agent or delegated MCP agent"] --> Disc["Discovery: /robots.txt, /llms.txt, /api/v1/public/openapi.json"]
+  Disc --> Public["Public routes: /, /health, /townlight_procurement, public compute POST routes"]
+  Agent --> MCP["POST /api/v1/agent/mcp (scoped Bearer token, default off)"]
+  Operator["Human operator (staff key)"] --> Controls["Agent Access API (policy, tokens, audit)"]
+  Controls --> Sidecar["Agent Access sidecar (policy, tokens, audit log)"]
+  Sidecar --> Gate["Public-agent OFF switch and shared rate limit"]
+  Gate --> Public
+  Sidecar --> MCP
+  Public --> Core["Townlight Core 1.3.0.dev5"]
+  MCP --> Core
+  Controls --> Core
+```
+
+Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev5 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes stay human-only and excluded from the public policy surface.
 
 ## Upgrading standalone PostgreSQL data
 

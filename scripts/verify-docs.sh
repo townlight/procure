@@ -36,6 +36,11 @@ required=(
   "townlight_procurement/integration_mocks.py"
   "townlight_procurement/persistence.py"
   "townlight_procurement/public_ui.py"
+  "install-manifest.json"
+  "docs/AGENT-API.md"
+  "docs/llms.txt"
+  "townlight_procurement/agent_ready.py"
+  "tests/test_agent_ready.py"
 )
 
 echo "==> Required-artifact check"
@@ -66,6 +71,53 @@ for file in "${current_files[@]}"; do
       exit 1
     fi
   done
+done
+
+echo "==> Manual structure check"
+for file in README.md README.txt USER-MANUAL.md USER-MANUAL.txt; do
+  if ! grep -Fq "Windows 1.13.0.3 current release" "$file"; then
+    echo "VERIFY-DOCS: missing current release header in $file"
+    exit 1
+  fi
+  if ! grep -Fq "Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 section in $file"
+    exit 1
+  fi
+  if ! grep -Fq "Townlight Procurement implements the" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 body sentence in $file"
+    exit 1
+  fi
+  if ! grep -Fq "ForkCommons Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing ForkCommons Agent-Ready Standard v1.0 reference in $file"
+    exit 1
+  fi
+done
+
+for file in README.md USER-MANUAL.md; do
+  if ! grep -Fq "## Agent-Ready Standard v1.0" "$file"; then
+    echo "VERIFY-DOCS: missing Agent-Ready Standard v1.0 heading in $file"
+    exit 1
+  fi
+done
+
+for file in README.md README.txt; do
+  api_line=$(grep -n -E "^(## )?Optional Workpaper Persistence And Staff Queue$" "$file" | head -n 1 | cut -d: -f1 || true)
+  agent_line=$(grep -n -E "^(## )?Agent-Ready Standard v1.0$" "$file" | head -n 1 | cut -d: -f1 || true)
+  local_line=$(grep -n -E "^(## )?Local Development$" "$file" | head -n 1 | cut -d: -f1 || true)
+  if [[ -z "$api_line" || -z "$agent_line" || -z "$local_line" || "$agent_line" -le "$api_line" || "$agent_line" -ge "$local_line" ]]; then
+    echo "VERIFY-DOCS: Agent-Ready section must sit between Optional Workpaper Persistence And Staff Queue and Local Development in $file"
+    exit 1
+  fi
+done
+
+for file in USER-MANUAL.md USER-MANUAL.txt; do
+  arch_line=$(grep -n -E "^(## )?Architecture$" "$file" | head -n 1 | cut -d: -f1 || true)
+  agent_line=$(grep -n -E "^(## )?Agent-Ready Standard v1.0$" "$file" | head -n 1 | cut -d: -f1 || true)
+  next_line=$(grep -n -E "^(## )?Upgrading standalone PostgreSQL data$" "$file" | head -n 1 | cut -d: -f1 || true)
+  if [[ -z "$arch_line" || -z "$agent_line" || -z "$next_line" || "$agent_line" -le "$arch_line" || "$agent_line" -ge "$next_line" ]]; then
+    echo "VERIFY-DOCS: Agent-Ready section must sit between Architecture and Upgrading standalone PostgreSQL data in $file"
+    exit 1
+  fi
 done
 
 echo "VERIFY-DOCS: PASSED"
