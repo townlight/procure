@@ -81,7 +81,8 @@ _LLMS_STATUS_SECTION = (
     "`/api/v1/townlight_procurement/context/procurement-review`, and "
     "`/api/v1/townlight_procurement/integrations/mock/procurement-context`) "
     "for human visitors until it is turned back on; `/health` and `/robots.txt` remain available, "
-    "and the persisted RFP draft and award-packet routes and staff review queue routes keep working.\n"
+    "and the persisted RFP draft and award-packet routes and staff review queue routes keep working "
+    "for authenticated staff presenting the configured staff key.\n"
     "- Public rate limiting uses one shared per-client bucket across discovery (`/llms.txt`, "
     "`/api/v1/public/openapi.json`) and the public routes (`/`, `/townlight_procurement`, and the "
     "public procurement compute POST routes).\n"
@@ -205,7 +206,7 @@ def _make_llms_wrapper(original: Any) -> Any:
         text = text.replace(
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.",
             "- Policy changes and token administration require an authenticated human operator session and are blocked for agent Bearer tokens.\n"
-            "- Persisted RFP draft and award-packet routes (`POST /api/v1/townlight_procurement/rfps/draft`, `GET /api/v1/townlight_procurement/rfps/draft/{draft_id}`, `POST /api/v1/townlight_procurement/award-packet`, `GET /api/v1/townlight_procurement/award-packet/{packet_id}`): agent tokens are blocked on all four. These four routes have no login check, with or without a database; only agent tokens are blocked, so restrict them at the gateway. When `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL` is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (`draft_id: null` / `packet_id: null`, `staff_review_id: null`) and the GET routes return `503`.\n"
+            "- Persisted RFP draft and award-packet routes (`POST /api/v1/townlight_procurement/rfps/draft`, `GET /api/v1/townlight_procurement/rfps/draft/{draft_id}`, `POST /api/v1/townlight_procurement/award-packet`, `GET /api/v1/townlight_procurement/award-packet/{packet_id}`): agent tokens are blocked on all four. All four require the `X-Townlight-Procurement-Staff-Key` staff key (`TOWNLIGHT_PROCUREMENT_STAFF_API_KEY`) with `X-Townlight-Procurement-Role: staff` (503 when the key is not configured, 403 when the role is missing or the key is missing/invalid). When `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL` is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (`draft_id: null` / `packet_id: null`, `staff_review_id: null`) and the GET routes return `503`.\n"
             "- Staff review queue routes (`POST /api/v1/townlight_procurement/staff/reviews`, `GET /api/v1/townlight_procurement/staff/reviews`, `PATCH /api/v1/townlight_procurement/staff/reviews/{review_id}`, `GET /api/v1/townlight_procurement/staff/reviews/summary`): agent tokens are blocked on all four. All four require persistence configuration and the staff key.\n"
             "- API docs (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens.",
         )

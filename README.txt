@@ -32,7 +32,7 @@ In the Windows suite
 
 Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the signed Townlight Windows beta 1.13.0.3 and choose the profile labeled Townlight Inspections candidate (it installs all 23 modules). See the staff operating guide. The package examples below describe the standalone development interface.
 
-Current state: v0.3.1 procurement support and staff review queue runtime. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev5, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, simulated integration tests, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at /townlight_procurement. It does not ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
+Current state: v0.3.1 procurement support and staff review queue runtime. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev6, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, simulated integration tests, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at /townlight_procurement. It does not ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
 
 What Townlight Procurement Does
 
@@ -58,11 +58,11 @@ What Townlight Procurement Does Not Do
 
 Townlight Core Dependency
 
-Townlight Procurement installs against `townlight-core==1.3.0.dev5`:
+Townlight Procurement installs against `townlight-core==1.3.0.dev6`:
 
-    python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev5"
+    python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev6"
 
-The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased main pins Townlight Core 1.3.0.dev5.
+The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased main pins Townlight Core 1.3.0.dev6.
 
 API Surface
 
@@ -109,7 +109,7 @@ For IT and Technical Staff
 
 - Discovery endpoints: GET /robots.txt, GET /llms.txt, GET /api/v1/public/openapi.json.
 - Public routes (policy and shared per-client rate limit): GET /, GET /townlight_procurement, and POST /api/v1/townlight_procurement/proposals/compare, POST /api/v1/townlight_procurement/proposals/exceptions, POST /api/v1/townlight_procurement/scoring/summary, POST /api/v1/townlight_procurement/context/procurement-review, POST /api/v1/townlight_procurement/integrations/mock/procurement-context.
-- Persisted RFP draft and award-packet routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_procurement/rfps/draft, GET /api/v1/townlight_procurement/rfps/draft/{draft_id}, POST /api/v1/townlight_procurement/award-packet, GET /api/v1/townlight_procurement/award-packet/{packet_id}. These four routes have no login check, with or without a database; only agent tokens are blocked, so restrict them at the gateway. When TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (draft_id: null / packet_id: null, staff_review_id: null) and the GET routes return 503.
+- Persisted RFP draft and award-packet routes (agent tokens blocked; staff key required; not public and not rate-limited): POST /api/v1/townlight_procurement/rfps/draft, GET /api/v1/townlight_procurement/rfps/draft/{draft_id}, POST /api/v1/townlight_procurement/award-packet, GET /api/v1/townlight_procurement/award-packet/{packet_id}. All four require the X-Townlight-Procurement-Staff-Key staff key (TOWNLIGHT_PROCUREMENT_STAFF_API_KEY) with X-Townlight-Procurement-Role: staff (503 when the key is not configured, 403 when the role is missing or the key is missing/invalid). When TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL is configured, the POST routes persist records and create staff review queue items; without persistence the POST routes are stateless (draft_id: null / packet_id: null, staff_review_id: null) and the GET routes return 503.
 - Staff review queue routes (agent tokens blocked; not public and not rate-limited): POST /api/v1/townlight_procurement/staff/reviews, GET /api/v1/townlight_procurement/staff/reviews, PATCH /api/v1/townlight_procurement/staff/reviews/{review_id}, GET /api/v1/townlight_procurement/staff/reviews/summary. All four require persistence configuration and the staff key (X-Townlight-Procurement-Staff-Key matching TOWNLIGHT_PROCUREMENT_STAFF_API_KEY with X-Townlight-Procurement-Role: staff).
 - Operator controls (human staff-key session: X-Townlight-Procurement-Staff-Key matching TOWNLIGHT_PROCUREMENT_STAFF_API_KEY with X-Townlight-Procurement-Role: staff; unconfigured 503, wrong role or missing/invalid key 403): /api/v1/agent/policy, /api/v1/agent/tokens, DELETE /api/v1/agent/tokens/{id}, /api/v1/agent/audit.
 - API docs and docs assets (/openapi.json, /docs, /redoc, /docs/oauth2-redirect): agent tokens blocked.
@@ -124,9 +124,9 @@ Public agent or delegated MCP agent -> Discovery (/robots.txt, /llms.txt, /api/v
 Public agent or delegated MCP agent -> POST /api/v1/agent/mcp (scoped Bearer token, default off)
 Human operator (staff key) -> Agent Access API (policy, tokens, audit) -> Agent Access sidecar (policy, tokens, audit log) -> Public-agent OFF switch and shared rate limit -> Public routes
 Agent Access sidecar -> POST /api/v1/agent/mcp
-Public routes, MCP, and Agent Access controls -> Townlight Core 1.3.0.dev5
+Public routes, MCP, and Agent Access controls -> Townlight Core 1.3.0.dev6
 
-Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev5 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes have no login check; restrict them at the gateway).
+Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev6 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes require the staff key with or without a database; the four staff review queue routes also require persistence configuration).
 
 Local Development
 
