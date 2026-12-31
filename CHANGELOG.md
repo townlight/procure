@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- ForkCommons Agent-Ready Standard v1.0 on unreleased `main` (Level 3): runtime discovery (`/robots.txt`, `/llms.txt`, `/api/v1/public/openapi.json`), operator-managed public-agent policy and shared public rate limit, scoped delegated Bearer tokens, `POST /api/v1/agent/mcp` with the `procurement_health` tool, and the persisted agent audit log.
+- `install-manifest.json` (Windows 1.13.0.3 Level 1 manifest), `docs/AGENT-API.md`, and `docs/llms.txt`.
+- Regression tests for discovery, OFF switch, rate limits, MCP lifecycle/audit/revocation, human-only gates, persistence isolation, operator auth, and path-normalization hardening (`%0A` and trailing-slash `root_path`).
+
+### Changed
+
+- Pinned Townlight Core to `1.3.0.dev5` (the Windows 1.13.0.3 MSI still ships Townlight Core 1.3.0.dev4) and raised the FastAPI floor to `>=0.135.0,<1.0.0`.
+- Updated README, user manual, landing page, and CI with the Agent-Ready section, and a SHA-pinned manifest verification job.
+
 ## 0.3.1 - Windows maintenance
 
 License note: versions already released keep the license they shipped with (AGPL-3.0-only); new versions are Apache-2.0 for code and CC BY 4.0 for documents.

@@ -15,10 +15,13 @@
 - Proposal comparisons, exception flags, scoring summaries, and award packets must be marked staff-review-required where applicable.
 - Townlight Procurement depends on Townlight Core; Townlight Core must never depend on Townlight Procurement.
 - Townlight Procurement may reference Townlight Meetings, Townlight Contracts, and Townlight Records concepts only through released contracts, context IDs, or deterministic sample data in this recovery release.
+- Townlight Procurement implements the ForkCommons Agent-Ready Standard v1.0 on unreleased `main` (Level 3; Windows 1.13.0.3 MSI is Level 1). Public discovery routes, Agent Access controls, and MCP are documented in `docs/AGENT-API.md`; do not overclaim Level 3 in the downloadable release.
 
 ## Verification
 
 Run `bash scripts/verify-release.sh` before every push or release.
+
+Run `python <forkcommons-.github>/tools/forkcommons-agent-check/agent_check.py verify-manifest install-manifest.json` when changing `install-manifest.json`, discovery routes, or Agent Access policy.
 
 ## CHECK TESTS TWICE RULE (Scott, Dec 10 2026) - every project, every agent, every time
 

@@ -9,6 +9,7 @@ from townlight_core import __version__ as TOWNLIGHT_CORE_VERSION
 from townlight_core.auth import staff_key_gate
 
 from townlight_procurement import __version__
+from townlight_procurement.agent_ready import mount_procurement_agent_ready
 from townlight_procurement.award_packet import build_award_packet_checklist
 from townlight_procurement.exception_extract import extract_proposal_exceptions
 from townlight_procurement.integration_mocks import validate_procurement_context_mocks
@@ -453,3 +454,5 @@ def _staff_review_summary_payload(summary: StaffReviewSummary) -> dict[str, obje
         "generated_at": summary.generated_at.isoformat(),
         "visibility": summary.visibility,
     }
+
+mount_procurement_agent_ready(app)
