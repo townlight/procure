@@ -152,7 +152,7 @@ flowchart LR
   Controls --> Core
 ```
 
-Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev5 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes stay human-only and excluded from the public policy surface.
+Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev5 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes have no login check; restrict them at the gateway).
 
 ## Local Development
 

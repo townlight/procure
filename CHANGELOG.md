@@ -11,7 +11,7 @@
 ### Changed
 
 - Pinned Townlight Core to `1.3.0.dev5` (the Windows 1.13.0.3 MSI still ships Townlight Core 1.3.0.dev4) and raised the FastAPI floor to `>=0.135.0,<1.0.0`.
-- Updated README, user manual, landing page, and CI with the Agent-Ready section, manifest verification job, and a SHA-pinned manifest job.
+- Updated README, user manual, landing page, and CI with the Agent-Ready section, and a SHA-pinned manifest verification job.
 
 ## 0.3.1 - Windows maintenance
 
