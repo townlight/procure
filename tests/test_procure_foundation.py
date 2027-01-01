@@ -56,9 +56,15 @@ def test_award_packet_preserves_procurement_records_context() -> None:
     assert "retention schedule" in result.retention_note
 
 
-def test_procurement_support_apis_success_shape() -> None:
+def test_procurement_support_apis_success_shape(monkeypatch) -> None:
+    monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY", "test-only-key")
+    staff_headers = {
+        "X-Townlight-Procurement-Staff-Key": "test-only-key",
+        "X-Townlight-Procurement-Role": "staff",
+    }
     rfp = client.post(
         "/api/v1/townlight_procurement/rfps/draft",
+        headers=staff_headers,
         json={
             "procurement_title": "Bridge design RFP",
             "procurement_type": "professional services",
@@ -85,6 +91,7 @@ def test_procurement_support_apis_success_shape() -> None:
     )
     packet = client.post(
         "/api/v1/townlight_procurement/award-packet",
+        headers=staff_headers,
         json={"title": "Bridge design award", "solicitation_id": "rfp-2026-001"},
     )
     assert rfp.status_code == 200

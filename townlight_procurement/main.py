@@ -139,7 +139,10 @@ def public_townlight_procurement_page() -> str:
 
 
 @app.post("/api/v1/townlight_procurement/rfps/draft")
-def rfp_draft(request: RfpDraftRequest) -> dict[str, object]:
+def rfp_draft(
+    request: RfpDraftRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     if _workpaper_database_url() is not None:
         stored = _get_workpaper_repository().create_rfp_draft(
             procurement_title=request.procurement_title,
@@ -165,7 +168,10 @@ def rfp_draft(request: RfpDraftRequest) -> dict[str, object]:
 
 
 @app.get("/api/v1/townlight_procurement/rfps/draft/{draft_id}")
-def get_rfp_draft(draft_id: str) -> dict[str, object]:
+def get_rfp_draft(
+    draft_id: str,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     if _workpaper_database_url() is None:
         raise HTTPException(
             status_code=503,
@@ -214,7 +220,10 @@ def scoring_summary(request: ScoringSummaryRequest) -> dict[str, object]:
 
 
 @app.post("/api/v1/townlight_procurement/award-packet")
-def award_packet(request: AwardPacketRequest) -> dict[str, object]:
+def award_packet(
+    request: AwardPacketRequest,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     if _workpaper_database_url() is not None:
         stored = _get_workpaper_repository().create_award_packet(
             solicitation_id=request.solicitation_id,
@@ -240,7 +249,10 @@ def award_packet(request: AwardPacketRequest) -> dict[str, object]:
 
 
 @app.get("/api/v1/townlight_procurement/award-packet/{packet_id}")
-def get_award_packet(packet_id: str) -> dict[str, object]:
+def get_award_packet(
+    packet_id: str,
+    _staff_principal: object = Depends(_require_staff_key),
+) -> dict[str, object]:
     if _workpaper_database_url() is None:
         raise HTTPException(
             status_code=503,

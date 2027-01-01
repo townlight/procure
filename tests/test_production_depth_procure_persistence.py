@@ -39,23 +39,36 @@ def test_procure_persistence_api_round_trip(monkeypatch, tmp_path: Path) -> None
     monkeypatch.setenv(
         "TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL", f"sqlite+pysqlite:///{db_path.as_posix()}"
     )
+    monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY", "test-staff-key")
     _dispose_workpaper_repository()
+    headers = {
+        "X-Townlight-Procurement-Role": "staff",
+        "X-Townlight-Procurement-Staff-Key": "test-staff-key",
+    }
     rfp = client.post(
         "/api/v1/townlight_procurement/rfps/draft",
+        headers=headers,
         json={
             "procurement_title": "Bridge design RFP",
             "procurement_type": "professional services",
             "city_need": "Bridge inspection and design support.",
         },
     )
-    fetched_rfp = client.get(f"/api/v1/townlight_procurement/rfps/draft/{rfp.json()['draft_id']}")
+    fetched_rfp = client.get(
+        f"/api/v1/townlight_procurement/rfps/draft/{rfp.json()['draft_id']}", headers=headers
+    )
     packet = client.post(
         "/api/v1/townlight_procurement/award-packet",
+        headers=headers,
         json={"title": "Bridge design award", "solicitation_id": "rfp-2026-001"},
     )
-    fetched_packet = client.get(f"/api/v1/townlight_procurement/award-packet/{packet.json()['packet_id']}")
+    fetched_packet = client.get(
+        f"/api/v1/townlight_procurement/award-packet/{packet.json()['packet_id']}",
+        headers=headers,
+    )
     _dispose_workpaper_repository()
     monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL")
+    monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY")
 
     assert fetched_rfp.status_code == 200
     assert fetched_rfp.json()["recommended_owner"] == "Department lead + Legal + Purchasing"
@@ -75,6 +88,7 @@ def test_rfp_and_award_persistence_create_staff_review_queue(monkeypatch, tmp_pa
     headers = {"X-Townlight-Procurement-Role": "staff", "X-Townlight-Procurement-Staff-Key": "test-staff-key"}
     rfp = client.post(
         "/api/v1/townlight_procurement/rfps/draft",
+        headers=headers,
         json={
             "procurement_title": "Bridge design RFP",
             "procurement_type": "professional services",
@@ -83,6 +97,7 @@ def test_rfp_and_award_persistence_create_staff_review_queue(monkeypatch, tmp_pa
     )
     packet = client.post(
         "/api/v1/townlight_procurement/award-packet",
+        headers=headers,
         json={"title": "Bridge design award", "solicitation_id": "rfp-2026-001"},
     )
     queue_response = client.get("/api/v1/townlight_procurement/staff/reviews", headers=headers)
@@ -184,8 +199,16 @@ def test_staff_review_queue_requires_persistence_configuration(monkeypatch) -> N
 
 def test_get_rfp_without_persistence_returns_actionable_503(monkeypatch) -> None:
     monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL", raising=False)
+    monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY", "test-staff-key")
     _dispose_workpaper_repository()
-    response = client.get("/api/v1/townlight_procurement/rfps/draft/example")
+    headers = {
+        "X-Townlight-Procurement-Role": "staff",
+        "X-Townlight-Procurement-Staff-Key": "test-staff-key",
+    }
+    response = client.get(
+        "/api/v1/townlight_procurement/rfps/draft/example", headers=headers
+    )
+    monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY")
     assert response.status_code == 503
     assert "Set TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL" in response.json()["detail"]["fix"]
 
@@ -195,11 +218,52 @@ def test_get_award_packet_missing_id_returns_actionable_404(monkeypatch, tmp_pat
     monkeypatch.setenv(
         "TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL", f"sqlite+pysqlite:///{db_path.as_posix()}"
     )
+    monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY", "test-staff-key")
     _dispose_workpaper_repository()
-    response = client.get("/api/v1/townlight_procurement/award-packet/missing")
+    headers = {
+        "X-Townlight-Procurement-Role": "staff",
+        "X-Townlight-Procurement-Staff-Key": "test-staff-key",
+    }
+    response = client.get(
+        "/api/v1/townlight_procurement/award-packet/missing", headers=headers
+    )
     _dispose_workpaper_repository()
     monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL")
+    monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY")
 
     assert response.status_code == 404
     assert "POST /api/v1/townlight_procurement/award-packet" in response.json()["detail"]["fix"]
     db_path.unlink()
+
+
+def test_persisted_workpaper_routes_require_staff_key(monkeypatch) -> None:
+    monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL", raising=False)
+    monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY", "test-staff-key")
+    _dispose_workpaper_repository()
+    headers = {
+        "X-Townlight-Procurement-Role": "staff",
+        "X-Townlight-Procurement-Staff-Key": "test-staff-key",
+    }
+    missing = client.post(
+        "/api/v1/townlight_procurement/rfps/draft",
+        json={
+            "procurement_title": "Bridge design RFP",
+            "procurement_type": "professional services",
+            "city_need": "Bridge inspection and design support.",
+        },
+    )
+    wrong = client.post(
+        "/api/v1/townlight_procurement/award-packet",
+        headers={**headers, "X-Townlight-Procurement-Staff-Key": "wrong-key"},
+        json={"title": "Bridge design award", "solicitation_id": "rfp-2026-001"},
+    )
+    monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY")
+    unconfigured = client.get(
+        "/api/v1/townlight_procurement/rfps/draft/example", headers=headers
+    )
+    assert missing.status_code == 403
+    assert missing.json()["detail"]["message"] == "Staff role required."
+    assert wrong.status_code == 403
+    assert wrong.json()["detail"]["message"] == "Staff API key is missing or invalid."
+    assert unconfigured.status_code == 503
+    assert unconfigured.json()["detail"]["message"] == "Staff API key auth is not configured."

@@ -196,7 +196,8 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "Staff review queue routes" in llms.text
     assert "API docs (`/openapi.json`, `/docs`, `/redoc`, `/docs/oauth2-redirect`) are blocked for agent Bearer tokens." in llms.text
     assert "agent tokens are blocked on all four" in llms.text
-    assert "These four routes have no login check, with or without a database" in llms.text
+    assert "All four require the `X-Townlight-Procurement-Staff-Key` staff key" in llms.text
+    assert "These four routes have no login check" not in llms.text
     assert "TOWNLIGHT_PROCUREMENT_STAFF_API_KEY" in llms.text
     for denied in (
         "/api/v1/townlight_procurement/rfps/draft",
@@ -253,10 +254,11 @@ def test_discovery_endpoints_and_public_openapi() -> None:
     assert "Policy changes and token administration" in static_llms
     assert "## Operator Control Surface Status" in static_llms
     assert "townlight_core_version" in static_api
-    assert "1.3.0.dev5" in static_api
+    assert "1.3.0.dev6" in static_api
     assert "TOWNLIGHT_PROCUREMENT_STAFF_API_KEY" in static_api
     assert "townlight-procurement.json" in static_api
-    assert "These four routes have no login check, with or without a database" in static_api
+    assert "All four require the `X-Townlight-Procurement-Staff-Key` staff key" in static_api
+    assert "These four routes have no login check" not in static_api
 
     manifest = json.loads((REPO_ROOT / "install-manifest.json").read_text(encoding="utf-8"))
     assert manifest["product"] == "Townlight Procurement"
@@ -313,17 +315,44 @@ def test_public_agents_off_switch_and_persisted_routes_still_work() -> None:
     assert public_client.get("/health").status_code == 200
     assert public_client.get("/robots.txt").status_code == 200
 
-    # Persisted RFP/award-packet routes remain reachable when public agents are off.
-    rfp = public_client.post("/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD)
+    # Persisted RFP/award-packet routes require the staff key even when public agents are off.
+    anonymous_rfp = public_client.post(
+        "/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD
+    )
+    assert anonymous_rfp.status_code == 403
+    assert anonymous_rfp.json()["detail"]["message"] == "Staff role required."
+    assert (
+        public_client.get("/api/v1/townlight_procurement/rfps/draft/example").status_code
+        == 403
+    )
+    rfp = public_client.post(
+        "/api/v1/townlight_procurement/rfps/draft",
+        headers=STAFF_HEADERS,
+        json=RFP_DRAFT_PAYLOAD,
+    )
     assert rfp.status_code == 200, rfp.text
     assert rfp.json()["draft_id"] is None
     assert rfp.json()["staff_review_id"] is None
-    assert public_client.get("/api/v1/townlight_procurement/rfps/draft/example").status_code == 503
-    packet = public_client.post("/api/v1/townlight_procurement/award-packet", json=AWARD_PACKET_PAYLOAD)
+    assert (
+        public_client.get(
+            "/api/v1/townlight_procurement/rfps/draft/example", headers=STAFF_HEADERS
+        ).status_code
+        == 503
+    )
+    packet = public_client.post(
+        "/api/v1/townlight_procurement/award-packet",
+        headers=STAFF_HEADERS,
+        json=AWARD_PACKET_PAYLOAD,
+    )
     assert packet.status_code == 200, packet.text
     assert packet.json()["packet_id"] is None
     assert packet.json()["staff_review_id"] is None
-    assert public_client.get("/api/v1/townlight_procurement/award-packet/example").status_code == 503
+    assert (
+        public_client.get(
+            "/api/v1/townlight_procurement/award-packet/example", headers=STAFF_HEADERS
+        ).status_code
+        == 503
+    )
     assert (
         public_client.post(
             "/api/v1/townlight_procurement/staff/reviews", json=STAFF_REVIEW_PAYLOAD
@@ -376,9 +405,17 @@ def test_public_rate_limit_and_health_exemption() -> None:
         assert limited_post.json()["error"]["code"] == "public_rate_limited"
 
     # Persisted RFP/award-packet routes are not subject to the public bucket.
-    rfp = client.post("/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD)
+    rfp = client.post(
+        "/api/v1/townlight_procurement/rfps/draft",
+        headers=STAFF_HEADERS,
+        json=RFP_DRAFT_PAYLOAD,
+    )
     assert rfp.status_code == 200
-    packet = client.post("/api/v1/townlight_procurement/award-packet", json=AWARD_PACKET_PAYLOAD)
+    packet = client.post(
+        "/api/v1/townlight_procurement/award-packet",
+        headers=STAFF_HEADERS,
+        json=AWARD_PACKET_PAYLOAD,
+    )
     assert packet.status_code == 200
 
     # A different client address gets its own bucket.
@@ -1012,37 +1049,61 @@ class _UvicornRootPath:
         await self.app(scope, receive, send)
 
 
-def test_persisted_routes_accept_requests_without_login_headers_with_database_configured(
+def test_persisted_routes_require_staff_key_with_database_configured(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    db_path = tmp_path / "townlight-procurement-open-save.db"
+    db_path = tmp_path / "townlight-procurement-staff-key.db"
     db_url = f"sqlite+pysqlite:///{db_path.as_posix()}"
     monkeypatch.setenv("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL", db_url)
     main_module._dispose_workpaper_repository()
     main_module._workpaper_db_url = None
     try:
-        # No staff key, no role header, no bearer token on any of the requests.
         anonymous = _client("198.51.100.33")
-        saved_rfp = anonymous.post(
-            "/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD
+        for method, path, payload in EXCLUDED_ROUTES[:4]:
+            blocked = anonymous.request(method, path, json=payload)
+            assert blocked.status_code == 403, (method, path, blocked.text)
+            assert blocked.json()["detail"]["message"] == "Staff role required."
+
+        wrong_key = _client("198.51.100.34")
+        wrong_headers = {
+            "X-Townlight-Procurement-Staff-Key": "not-the-key",
+            "X-Townlight-Procurement-Role": "staff",
+        }
+        for method, path, payload in EXCLUDED_ROUTES[:4]:
+            blocked = wrong_key.request(method, path, headers=wrong_headers, json=payload)
+            assert blocked.status_code == 403, (method, path, blocked.text)
+            assert (
+                blocked.json()["detail"]["message"]
+                == "Staff API key is missing or invalid."
+            )
+
+        staff_client = _client("198.51.100.35")
+        saved_rfp = staff_client.post(
+            "/api/v1/townlight_procurement/rfps/draft",
+            headers=STAFF_HEADERS,
+            json=RFP_DRAFT_PAYLOAD,
         )
         assert saved_rfp.status_code == 200, saved_rfp.text
         draft_id = saved_rfp.json()["draft_id"]
         assert draft_id
         assert saved_rfp.json()["staff_review_id"]
-        fetched_rfp = anonymous.get(f"/api/v1/townlight_procurement/rfps/draft/{draft_id}")
+        fetched_rfp = staff_client.get(
+            f"/api/v1/townlight_procurement/rfps/draft/{draft_id}", headers=STAFF_HEADERS
+        )
         assert fetched_rfp.status_code == 200, fetched_rfp.text
         assert fetched_rfp.json()["draft_id"] == draft_id
 
-        saved_packet = anonymous.post(
-            "/api/v1/townlight_procurement/award-packet", json=AWARD_PACKET_PAYLOAD
+        saved_packet = staff_client.post(
+            "/api/v1/townlight_procurement/award-packet",
+            headers=STAFF_HEADERS,
+            json=AWARD_PACKET_PAYLOAD,
         )
         assert saved_packet.status_code == 200, saved_packet.text
         packet_id = saved_packet.json()["packet_id"]
         assert packet_id
         assert saved_packet.json()["staff_review_id"]
-        fetched_packet = anonymous.get(
-            f"/api/v1/townlight_procurement/award-packet/{packet_id}"
+        fetched_packet = staff_client.get(
+            f"/api/v1/townlight_procurement/award-packet/{packet_id}", headers=STAFF_HEADERS
         )
         assert fetched_packet.status_code == 200, fetched_packet.text
         assert fetched_packet.json()["packet_id"] == packet_id
@@ -1071,8 +1132,10 @@ def test_persisted_routes_accept_requests_without_login_headers_with_database_co
                 json={"public_agents_enabled": False, "rate_limit_per_minute": 1},
             )
             assert off.status_code == 200
-            still_saved = anonymous.post(
-                "/api/v1/townlight_procurement/rfps/draft", json=RFP_DRAFT_PAYLOAD
+            still_saved = staff_client.post(
+                "/api/v1/townlight_procurement/rfps/draft",
+                headers=STAFF_HEADERS,
+                json=RFP_DRAFT_PAYLOAD,
             )
             assert still_saved.status_code == 200, still_saved.text
             assert still_saved.json()["draft_id"]
@@ -1081,6 +1144,18 @@ def test_persisted_routes_accept_requests_without_login_headers_with_database_co
     finally:
         main_module._dispose_workpaper_repository()
         main_module._workpaper_db_url = None
+
+
+def test_persisted_routes_return_503_when_staff_key_unconfigured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TOWNLIGHT_PROCUREMENT_STAFF_API_KEY", raising=False)
+    client = _client("198.51.100.36")
+    for method, path, payload in EXCLUDED_ROUTES[:4]:
+        response = client.request(method, path, headers=STAFF_HEADERS, json=payload)
+        assert response.status_code == 503, (method, path, response.text)
+        assert response.json()["detail"]["message"] == "Staff API key auth is not configured."
+        assert "TOWNLIGHT_PROCUREMENT_STAFF_API_KEY" in response.json()["detail"]["fix"]
 
 
 def test_odd_root_path_values_enforce_public_policy_and_rate_limit() -> None:

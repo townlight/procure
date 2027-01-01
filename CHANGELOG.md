@@ -10,8 +10,9 @@
 
 ### Changed
 
-- Pinned Townlight Core to `1.3.0.dev5` (the Windows 1.13.0.3 MSI still ships Townlight Core 1.3.0.dev4) and raised the FastAPI floor to `>=0.135.0,<1.0.0`.
+- Pinned Townlight Core to `1.3.0.dev6` (the Windows 1.13.0.3 MSI still ships Townlight Core 1.3.0.dev4) and raised the FastAPI floor to `>=0.135.0,<1.0.0`.
 - Updated README, user manual, landing page, and CI with the Agent-Ready section, and a SHA-pinned manifest verification job.
+- Closed pre-existing repository debt: the four persisted RFP draft and award-packet routes now require the `X-Townlight-Procurement-Staff-Key` staff key (`TOWNLIGHT_PROCUREMENT_STAFF_API_KEY`) with `X-Townlight-Procurement-Role: staff` (503 when unconfigured, 403 when missing or wrong), and remaining GitHub Actions are pinned to commit SHAs.
 
 ## 0.3.1 - Windows maintenance
 
