@@ -37,7 +37,7 @@ Townlight Procurement is the Townlight module for procurement RFP drafting, prop
 
 Draft RFPs, compare proposals, and record an existing award decision with a linked contract draft. Install the [signed Townlight Windows beta 1.13.0.3](https://github.com/townlight/townlight/releases/tag/townlight-windows-v1.13.0.3) and choose the profile labeled Townlight Inspections candidate (it installs all 23 modules). See the [staff operating guide](https://townlight.github.io/manuals/windows-staff-workflows.html#procurement). The package examples below describe the standalone development interface.
 
-Current state: **v0.3.1 procurement support and staff review queue runtime**. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev6, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, simulated integration tests, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at `/townlight_procurement`. It does **not** ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
+Current state: **v0.3.1 procurement support and staff review queue runtime**. This repo ships a FastAPI package aligned to the Townlight Core 1.3.0.dev7, health/root endpoints, documentation gates, deterministic and database-backed RFP drafting, award-packet workpapers, staff-only review queue workflows, review-required Townlight Meetings/Contracts procurement context packets, simulated integration tests, proposal comparison scaffolds, exception extraction, scoring summary helper, award-packet checklist, and accessible public sample UI at `/townlight_procurement`. It does **not** ship live vendor portals, official vendor evaluation decisions, legal advice, live LLM calls, e-procurement submission portals, award decisions, or procurement system-of-record integrations.
 
 <a id="what-townlight_procurement-does"></a>
 
@@ -69,13 +69,13 @@ Current state: **v0.3.1 procurement support and staff review queue runtime**. Th
 
 ## Townlight Core Dependency
 
-Townlight Procurement installs against `townlight-core==1.3.0.dev6`:
+Townlight Procurement installs against `townlight-core==1.3.0.dev7`:
 
 ```bash
-python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev6"
+python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev7"
 ```
 
-The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased `main` pins Townlight Core 1.3.0.dev6.
+The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased `main` pins Townlight Core 1.3.0.dev7.
 
 ## API Surface
 
@@ -147,12 +147,12 @@ flowchart LR
   Sidecar --> Gate["Public-agent OFF switch and shared rate limit"]
   Gate --> Public
   Sidecar --> MCP
-  Public --> Core["Townlight Core 1.3.0.dev6"]
+  Public --> Core["Townlight Core 1.3.0.dev7"]
   MCP --> Core
   Controls --> Core
 ```
 
-Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev6 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes require the staff key with or without a database; the four staff review queue routes also require persistence configuration).
+Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev7 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes require the staff key with or without a database; the four staff review queue routes also require persistence configuration).
 
 ## Local Development
 
