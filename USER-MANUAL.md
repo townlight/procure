@@ -41,7 +41,7 @@ Current state: 0.3.1 procurement support and staff review queue runtime. Townlig
 
 ## For IT and Technical Staff
 
-Townlight Procurement is a FastAPI Python package pinned to `townlight-core==1.3.0.dev6`. The current runtime exposes:
+Townlight Procurement is a FastAPI Python package pinned to `townlight-core==1.3.0.dev7`. The current runtime exposes:
 
 - `GET /`
 - `GET /health`
@@ -65,20 +65,20 @@ Optional persistence is controlled by `TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL`. 
 Run:
 
 ```bash
-python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev6"
+python -m pip install "townlight-core @ git+https://github.com/townlight/core.git@v1.3.0.dev7"
 python -m pip install -e ".[dev]"
 python -m pytest -q
 bash scripts/verify-release.sh
 ```
 
-The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased `main` pins Townlight Core 1.3.0.dev6.
+The Windows 1.13.0.3 MSI ships Townlight Core 1.3.0.dev4; unreleased `main` pins Townlight Core 1.3.0.dev7.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   Staff["Purchasing / finance / department leads"] --> ProcurementApp["Townlight Procurement v0.3.1"]
-  ProcurementApp --> Core["Townlight Core 1.3.0.dev6"]
+  ProcurementApp --> Core["Townlight Core 1.3.0.dev7"]
   ProcurementApp -. released context ID .-> Meetings["Townlight Meetings 1.0.9"]
   ProcurementApp -. planned context ID .-> Contracts["Townlight Contracts 0.2.1"]
   ProcurementApp --> Queue["Staff review queue"]
@@ -123,12 +123,12 @@ flowchart LR
   Sidecar --> Gate["Public-agent OFF switch and shared rate limit"]
   Gate --> Public
   Sidecar --> MCP
-  Public --> Core["Townlight Core 1.3.0.dev6"]
+  Public --> Core["Townlight Core 1.3.0.dev7"]
   MCP --> Core
   Controls --> Core
 ```
 
-Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev6 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes require the staff key with or without a database; the four staff review queue routes also require persistence configuration).
+Townlight Procurement mounts the Agent-Ready middleware and discovery routes from Townlight Core 1.3.0.dev7 around its existing FastAPI routes. Public discovery and compute routes share one per-client policy gate and rate limit; persisted RFP draft/award-packet routes and staff review queue routes are blocked for agent tokens and excluded from the public policy surface (the four RFP draft and award-packet routes require the staff key with or without a database; the four staff review queue routes also require persistence configuration).
 
 ## Upgrading standalone PostgreSQL data
 

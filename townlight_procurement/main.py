@@ -385,7 +385,8 @@ def staff_review_summary(
 
 
 def _workpaper_database_url() -> str | None:
-    return os.environ.get("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL")
+    raw = os.environ.get("TOWNLIGHT_PROCUREMENT_WORKPAPER_DB_URL")
+    return raw.strip() or None if raw is not None else None
 
 
 def _get_workpaper_repository() -> ProcureWorkpaperRepository:
